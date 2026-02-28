@@ -1,0 +1,1282 @@
+# NIUROW FINANCE — Screen Breakdown & UI Specification
+
+> **Version:** 1.0
+> **Based on:** NIUROW Finance PRD v1 & TRD v1
+> **Author:** Senior UX Designer
+> **Status:** Ready for Development Handoff
+> **Classification:** Internal
+
+---
+
+## Table of Contents
+
+- [1. Screen Inventory](#1-screen-inventory)
+- [2. Global Layout System](#2-global-layout-system)
+- [3. Screen 01 — Welcome / Landing](#3-screen-01--welcome--landing)
+- [4. Screen 02 — Sign Up / Sign In](#4-screen-02--sign-up--sign-in)
+- [5. Screen 03 — Onboarding Flow](#5-screen-03--onboarding-flow)
+- [6. Screen 04 — Home Dashboard](#6-screen-04--home-dashboard)
+- [7. Screen 05 — Add Transaction (Expense / Income)](#7-screen-05--add-transaction-expense--income)
+- [8. Screen 06 — Transaction History](#8-screen-06--transaction-history)
+- [9. Screen 07 — Transaction Detail / Edit](#9-screen-07--transaction-detail--edit)
+- [10. Screen 08 — Goals List](#10-screen-08--goals-list)
+- [11. Screen 09 — Create Goal](#11-screen-09--create-goal)
+- [12. Screen 10 — Goal Detail](#12-screen-10--goal-detail)
+- [13. Screen 11 — Add Funds to Goal](#13-screen-11--add-funds-to-goal)
+- [14. Screen 12 — Insights / Analytics](#14-screen-12--insights--analytics)
+- [15. Screen 13 — Settings](#15-screen-13--settings)
+- [16. Screen 14 — Profile / Account](#16-screen-14--profile--account)
+- [17. Shared Components Library](#17-shared-components-library)
+- [18. Empty States Catalog](#18-empty-states-catalog)
+- [19. Error States Catalog](#19-error-states-catalog)
+- [20. Toast / Feedback System](#20-toast--feedback-system)
+- [21. Responsive Behavior](#21-responsive-behavior)
+
+---
+
+## 1. Screen Inventory
+
+| #  | Screen Name              | Route                    | Auth Required | Priority |
+|----|--------------------------|--------------------------|---------------|----------|
+| 01 | Welcome / Landing        | `/`                      | No            | P0       |
+| 02 | Sign Up / Sign In        | `/auth`                  | No            | P0       |
+| 03 | Onboarding (3 steps)     | `/onboarding`            | Yes           | P0       |
+| 04 | Home Dashboard           | `/dashboard`             | Yes           | P0       |
+| 05 | Add Transaction          | `/dashboard` (modal/sheet) | Yes         | P0       |
+| 06 | Transaction History      | `/transactions`          | Yes           | P0       |
+| 07 | Transaction Detail/Edit  | `/transactions/:id`      | Yes           | P0       |
+| 08 | Goals List               | `/goals`                 | Yes           | P0       |
+| 09 | Create Goal              | `/goals/new`             | Yes           | P0       |
+| 10 | Goal Detail              | `/goals/:id`             | Yes           | P0       |
+| 11 | Add Funds to Goal        | `/goals/:id` (modal)     | Yes           | P0       |
+| 12 | Insights / Analytics     | `/insights`              | Yes           | P1       |
+| 13 | Settings                 | `/settings`              | Yes           | P0       |
+| 14 | Profile / Account        | `/settings/profile`      | Yes           | P0       |
+
+**Total Screens:** 14 (including modal overlays)
+
+---
+
+## 2. Global Layout System
+
+### 2.1 Layout Shell (Authenticated)
+
+```
+┌─────────────────────────────────────────────┐
+│  Top Bar                                    │
+│  ┌─────────────────────────────────────┐    │
+│  │  Logo/Wordmark     [Avatar/Profile] │    │
+│  └─────────────────────────────────────┘    │
+├─────────────────────────────────────────────┤
+│                                             │
+│              Page Content                   │
+│           (scrollable area)                 │
+│                                             │
+│                                             │
+│                                             │
+│                                             │
+├─────────────────────────────────────────────┤
+│              [ + ] FAB                      │
+│  ┌─────────────────────────────────────┐    │
+│  │ 🏠 Home │ 📊 Insights │ 🎯 Goals │ ⚙️ │    │
+│  └─────────────────────────────────────┘    │
+│  Bottom Navigation Bar                      │
+└─────────────────────────────────────────────┘
+```
+
+### 2.2 Layout Hierarchy
+
+```
+<AppShell>
+  ├── <TopBar />
+  │     ├── <Logo />                    // Left-aligned
+  │     ├── <MonthSelector />           // Center (dashboard only)
+  │     └── <AvatarButton />            // Right-aligned
+  ├── <MainContent />                   // Scrollable, full-height
+  │     └── {children}                  // Page-specific content
+  ├── <FAB />                           // Floating, bottom-center, above nav
+  │     └── onClick → AddTransactionSheet
+  └── <BottomNav />                     // Fixed bottom
+        ├── <NavItem icon="home" label="Home" to="/dashboard" />
+        ├── <NavItem icon="chart" label="Insights" to="/insights" />
+        ├── <NavItem icon="target" label="Goals" to="/goals" />
+        └── <NavItem icon="settings" label="Settings" to="/settings" />
+```
+
+### 2.3 Design Tokens
+
+| Token                  | Value                          |
+|------------------------|--------------------------------|
+| `--color-bg`           | `#FAFAFA` (light) / `#0A0A0A` (dark) |
+| `--color-surface`      | `#FFFFFF` / `#141414`          |
+| `--color-primary`      | `#2563EB` (blue-600)           |
+| `--color-success`      | `#16A34A` (green-600)          |
+| `--color-danger`       | `#DC2626` (red-600)            |
+| `--color-warning`      | `#F59E0B` (amber-500)          |
+| `--color-text-primary` | `#111827` / `#F9FAFB`          |
+| `--color-text-secondary`| `#6B7280` / `#9CA3AF`         |
+| `--radius-sm`          | `8px`                          |
+| `--radius-md`          | `12px`                         |
+| `--radius-lg`          | `16px`                         |
+| `--radius-full`        | `9999px`                       |
+| `--spacing-unit`       | `4px` (base)                   |
+| `--font-family`        | `Inter, system-ui, sans-serif` |
+| `--transition-default` | `150ms ease`                   |
+| `--shadow-card`        | `0 1px 3px rgba(0,0,0,0.06)`  |
+
+### 2.4 Typography Scale
+
+| Role       | Size   | Weight | Line Height |
+|------------|--------|--------|-------------|
+| H1         | 28px   | 700    | 36px        |
+| H2         | 22px   | 600    | 28px        |
+| H3         | 18px   | 600    | 24px        |
+| Body       | 16px   | 400    | 24px        |
+| Body Small | 14px   | 400    | 20px        |
+| Caption    | 12px   | 500    | 16px        |
+| Overline   | 11px   | 600    | 14px        |
+
+---
+
+## 3. Screen 01 — Welcome / Landing
+
+**Route:** `/`
+**Purpose:** First impression. Convert visitor → sign-up.
+**Auth:** Not required.
+
+### Layout Hierarchy
+
+```
+<WelcomePage>
+  ├── <HeroSection>
+  │     ├── <Logo />                         // Niurow brand mark
+  │     ├── <Headline />                     // "Your New Path to Money Awareness"
+  │     ├── <Subheadline />                  // One-line value prop
+  │     └── <HeroIllustration />             // Abstract finance illustration
+  ├── <ValuePropsSection>
+  │     ├── <ValueCard icon="⚡" title="Track in 3 seconds" />
+  │     ├── <ValueCard icon="📊" title="Insights, not just numbers" />
+  │     └── <ValueCard icon="🎯" title="Goals that motivate" />
+  ├── <CTASection>
+  │     ├── <Button variant="primary" fullWidth>Get Started — It's Free</Button>
+  │     └── <Button variant="ghost">I already have an account</Button>
+  └── <Footer>
+        └── <Caption>"No bank linking. No credit card. Just clarity."</Caption>
+```
+
+### Component Breakdown
+
+| Component             | Type     | Props                                |
+|-----------------------|----------|--------------------------------------|
+| `Logo`                | Static   | `size: "lg"`                         |
+| `Headline`            | Text     | `variant: "h1"`, centered            |
+| `Subheadline`         | Text     | `variant: "body"`, muted color       |
+| `HeroIllustration`    | Image    | `width: 100%`, `maxWidth: 320px`     |
+| `ValueCard`           | Card     | `icon: string`, `title: string`      |
+| `Button` (primary)    | Button   | `variant: "primary"`, `size: "lg"`, `fullWidth: true` |
+| `Button` (ghost)      | Button   | `variant: "ghost"`, `size: "md"`     |
+
+### Interaction Logic
+
+| Action                  | Behavior                                |
+|-------------------------|-----------------------------------------|
+| Tap "Get Started"       | Navigate to `/auth?mode=signup`         |
+| Tap "I have an account" | Navigate to `/auth?mode=signin`         |
+| Already authenticated   | Redirect to `/dashboard` automatically  |
+
+### States
+
+| State          | Behavior                                            |
+|----------------|-----------------------------------------------------|
+| Default        | Show full landing with CTA                          |
+| Authenticated  | Auto-redirect to `/dashboard` (never show this page)|
+| Slow network   | Skeleton of illustration, buttons load immediately  |
+
+---
+
+## 4. Screen 02 — Sign Up / Sign In
+
+**Route:** `/auth?mode=signup` | `/auth?mode=signin`
+**Purpose:** Authenticate user with minimum friction.
+
+### Layout Hierarchy
+
+```
+<AuthPage>
+  ├── <BackButton />                          // Returns to Welcome
+  ├── <AuthHeader>
+  │     ├── <Logo size="sm" />
+  │     └── <Title />                         // "Create Account" or "Welcome Back"
+  ├── <AuthBody>
+  │     ├── <GoogleOAuthButton />             // PRIMARY — one-tap signup
+  │     ├── <Divider label="or" />
+  │     └── <EmailPasswordForm>
+  │           ├── <InputField label="Email" type="email" />
+  │           ├── <InputField label="Password" type="password" />
+  │           │     └─��� <PasswordStrength />  // Sign-up only
+  │           └── <Button variant="primary">Continue</Button>
+  └── <AuthFooter>
+        ├── <ToggleLink />                    // "Already have an account? Sign in"
+        └── <LegalText />                     // "By continuing, you agree to..."
+```
+
+### Component Breakdown
+
+| Component            | Type    | Props / Notes                                |
+|----------------------|---------|----------------------------------------------|
+| `GoogleOAuthButton`  | Button  | Full-width, Google brand colors, icon left   |
+| `Divider`            | Layout  | Horizontal line with centered "or" label     |
+| `InputField`         | Input   | `label`, `type`, `error`, `helperText`       |
+| `PasswordStrength`   | Meter   | Shows strength: weak / fair / strong         |
+| `ToggleLink`         | Link    | Switches between signup/signin modes         |
+| `LegalText`          | Caption | Links to Terms & Privacy Policy              |
+
+### Interaction Logic
+
+| Action                   | Behavior                                          |
+|--------------------------|---------------------------------------------------|
+| Tap Google OAuth         | Supabase Google sign-in → redirect                |
+| Submit email/password    | Validate → create account / sign in               |
+| Toggle mode              | Switch form between signup ↔ signin (no page reload) |
+| Successful auth (new)    | Navigate to `/onboarding`                         |
+| Successful auth (returning) | Navigate to `/dashboard`                       |
+| OAuth failure            | Show inline error: "Google sign-in failed. Try again or use email." |
+| Wrong password           | Show inline error on password field               |
+| Email already exists     | Show inline error: "Account exists. Try signing in." |
+
+### Validation Rules
+
+| Field    | Rule                                      | Error Message                      |
+|----------|-------------------------------------------|------------------------------------|
+| Email    | Required, valid email format              | "Enter a valid email address"      |
+| Password | Required, min 8 chars                    | "Password must be at least 8 characters" |
+| Email    | Check if already registered (sign-up)    | "This email is already registered" |
+
+### Error States
+
+| Error                | Display                                          |
+|----------------------|--------------------------------------------------|
+| Network failure      | Toast: "Can't connect. Check your internet."     |
+| OAuth popup blocked  | Inline: "Pop-up blocked. Please allow pop-ups."  |
+| Rate limited         | Inline: "Too many attempts. Try again in 60s."   |
+| Server error         | Inline: "Something went wrong. Please try again."|
+
+---
+
+## 5. Screen 03 — Onboarding Flow
+
+**Route:** `/onboarding`
+**Purpose:** Collect currency, income type, and approximate income. Get user to first expense within 90 seconds.
+
+### Layout Hierarchy (3-Step Wizard)
+
+```
+<OnboardingPage>
+  ├── <ProgressBar steps={3} current={step} />
+  ├── <StepContent>
+  │     ├── [Step 1] <CurrencyStep />
+  │     ├── [Step 2] <IncomeTypeStep />
+  │     └── [Step 3] <ApproxIncomeStep />
+  ���── <StepActions>
+        ├── <Button variant="ghost">Back</Button>        // Hidden on step 1
+        └── <Button variant="primary">Continue</Button>  // "Finish" on step 3
+```
+
+### Step 1 — Currency Selection
+
+```
+<CurrencyStep>
+  ├── <StepTitle>"What currency do you use?"</StepTitle>
+  ├── <StepSubtitle>"We'll use this for all your tracking"</StepSubtitle>
+  ├── <SearchInput placeholder="Search currency..." />
+  ├── <SuggestedCurrencies>                // Based on locale auto-detection
+  │     ├── <CurrencyChip code="NPR" label="Nepalese Rupee" suggested />
+  │     ├── <CurrencyChip code="USD" label="US Dollar" />
+  │     └── <CurrencyChip code="INR" label="Indian Rupee" />
+  └── <CurrencyList>                       // Full scrollable list
+        ├── <CurrencyRow code="AED" name="UAE Dirham" symbol="د.إ" />
+        ├── <CurrencyRow code="AUD" name="Australian Dollar" symbol="$" />
+        └── ... (all supported currencies)
+```
+
+### Step 2 — Income Type
+
+```
+<IncomeTypeStep>
+  ├── <StepTitle>"How do you earn?"</StepTitle>
+  ├── <StepSubtitle>"Select all that apply"</StepSubtitle>
+  └── <ChipGrid columns={2}>
+        ├── <SelectableChip icon="💼" label="Full-time Job" />
+        ├── <SelectableChip icon="🎨" label="Freelancing" />
+        ├── <SelectableChip icon="📹" label="Content / YouTube" />
+        ├── <SelectableChip icon="🎯" label="Gig Work" />
+        ├── <SelectableChip icon="🕐" label="Part-time" />
+        ├── <SelectableChip icon="🎁" label="Allowance" />
+        └── <SelectableChip icon="📦" label="Other" />
+```
+
+### Step 3 — Approximate Income
+
+```
+<ApproxIncomeStep>
+  ├── <StepTitle>"What's your approximate monthly income?"</StepTitle>
+  ├── <StepSubtitle>"Don't worry — this is just to personalize insights"</StepSubtitle>
+  ├── <CurrencyAmountInput>
+  │     ├── <CurrencyPrefix />             // Shows selected currency symbol
+  │     └── <NumberInput autofocus />
+  └── <Reassurance>"This is private. Only you can see this."</Reassurance>
+```
+
+### Post-Onboarding — Ready Screen
+
+```
+<ReadyScreen>
+  ├── <Illustration />                      // Celebration / welcome graphic
+  ├── <Title>"You're all set! 🎉"</Title>
+  ├── <Subtitle>"Log your first expense to start your new path"</Subtitle>
+  └── <Button variant="primary" size="lg">+ Add Your First Expense</Button>
+```
+
+### Interaction Logic
+
+| Action                      | Behavior                                     |
+|-----------------------------|----------------------------------------------|
+| Select currency             | Highlight selected, enable Continue          |
+| Search currency             | Filter list in real-time                     |
+| Select income types         | Multi-select, min 1 required                 |
+| Enter income amount         | Numeric only, no negatives                   |
+| Tap Continue (each step)    | Validate → animate to next step              |
+| Tap Back                    | Return to previous step (state preserved)    |
+| Tap Finish (step 3)         | Save to DB → show Ready Screen               |
+| Tap "Add First Expense"     | Navigate to `/dashboard` + open Add Transaction sheet |
+
+### Validation
+
+| Step | Rule                                  | Error                              |
+|------|---------------------------------------|------------------------------------|
+| 1    | Currency must be selected             | "Please select your currency"      |
+| 2    | At least 1 income type selected       | "Select at least one income type"  |
+| 3    | Amount must be > 0                    | "Enter your approximate income"    |
+| 3    | Amount must be numeric                | "Please enter a valid number"      |
+
+---
+
+## 6. Screen 04 — Home Dashboard
+
+**Route:** `/dashboard`
+**Purpose:** Provide financial health snapshot in 10 seconds.
+
+### Layout Hierarchy
+
+```
+<DashboardPage>
+  ├── <TopBar>
+  │     ├── <Greeting />                    // "Good morning, Aarav"
+  │     ├── <MonthSelector />               // "◀ February 2026 ▶"
+  │     └── <AvatarButton />
+  ├── <ScrollableContent>
+  │     ├── <MonthlySummaryCard>
+  │     │     ├── <IncomeTotal />            // "Income: $1,200" (green)
+  │     │     ├── <ExpenseTotal />           // "Expenses: $890" (red)
+  │     │     ├── <NetBalance />             // "Balance: $310" (green/red)
+  │     │     └── <ProgressBar />            // % of income spent
+  │     ├── <SpendingBreakdown>
+  │     │     ├── <SectionHeader title="Where your money goes" />
+  │     │     ├── <DonutChart />             // Category breakdown
+  │     │     └── <CategoryList>
+  │     │           ├── <CategoryRow icon="🍔" name="Food" amount="$340" pct="38%" />
+  │     │           ├── <CategoryRow icon="🚗" name="Transport" amount="$150" pct="17%" />
+  │     │           └── ...
+  │     ├── <InsightCard>
+  │     │     ├── <InsightIcon />            // 💡
+  │     │     ├── <InsightText />            // "You spent 40% on food..."
+  │     │     └── <InsightAction />          // "See breakdown →"
+  │     └── <RecentTransactions>
+  │           ├── <SectionHeader title="Recent" action="See all →" />
+  │           └── <TransactionList limit={5}>
+  │                 ├── <TransactionRow />
+  │                 ├── <TransactionRow />
+  │                 └── ...
+  └── <FAB />                               // Floating "+" button
+```
+
+### Component Breakdown
+
+| Component              | Type      | Props / Notes                                     |
+|------------------------|-----------|---------------------------------------------------|
+| `Greeting`             | Text      | Time-based: morning/afternoon/evening + user name  |
+| `MonthSelector`        | Control   | Left/right arrows, current month label, tap to open picker |
+| `MonthlySummaryCard`   | Card      | `income`, `expense`, `balance`, `percentSpent`     |
+| `ProgressBar`          | Visual    | `value: percentSpent`, color shifts green→yellow→red |
+| `DonutChart`           | Chart     | Recharts, category data, tap segment → filter      |
+| `CategoryRow`          | ListItem  | `icon`, `name`, `amount`, `percentage`, progress bar |
+| `InsightCard`          | Card      | `text`, `actionLabel`, `actionHref`                |
+| `TransactionRow`       | ListItem  | `icon`, `category`, `note`, `amount`, `date`, color-coded |
+| `FAB`                  | Button    | `position: fixed`, `bottom: 80px`, `z-index: 50`  |
+
+### Monthly Summary Card — Detail
+
+```
+┌─────────────────────────────────────┐
+│  February 2026                      │
+│                                     │
+│  Income         ↑  $1,200           │  ← green
+│  Expenses       ↓  $890             │  ← red
+│                                     │
+│  ━━━━━━━━━━━━━━━━━━━━━━━▓▓▓▓▓▓▓    │  ← 74% spent (yellow zone)
+│  74% of income spent                │
+│                                     │
+│  Balance            $310            │  ← green (positive) / red (negative)
+└─────────────────────────────────────┘
+```
+
+### Progress Bar Color Logic
+
+| % Spent   | Color    | Label                       |
+|-----------|----------|-----------------------------|
+| 0–50%     | Green    | "On track"                  |
+| 51–80%    | Yellow   | "Watch your spending"       |
+| 81–99%    | Orange   | "Almost at your limit"      |
+| 100%+     | Red      | "You've exceeded income"    |
+
+### Interaction Logic
+
+| Action                     | Behavior                                         |
+|----------------------------|--------------------------------------------------|
+| Tap month arrows           | Navigate to previous/next month, reload data     |
+| Tap donut chart segment    | Highlight category, scroll to that category row  |
+| Tap category row           | Navigate to `/transactions?category={cat}`       |
+| Tap insight action         | Navigate to relevant detail view                 |
+| Tap "See all" transactions | Navigate to `/transactions`                      |
+| Tap transaction row        | Navigate to `/transactions/:id`                  |
+| Tap FAB (+)                | Open Add Transaction bottom sheet                |
+| Pull to refresh            | Reload dashboard data                            |
+
+### Empty State
+
+```
+<DashboardEmpty>
+  ├── <Illustration />               // Friendly empty-state graphic
+  ├── <Title>"No transactions yet"</Title>
+  ├── <Subtitle>"Add your first expense to see your dashboard come alive"</Subtitle>
+  └── <Button variant="primary">+ Add Expense</Button>
+</DashboardEmpty>
+```
+
+### Loading State
+
+```
+<DashboardSkeleton>
+  ├── <SkeletonCard height="160px" />          // Summary card
+  ├── <SkeletonCircle size="180px" />          // Donut chart
+  ├── <SkeletonLine width="80%" />             // Category rows
+  ├── <SkeletonLine width="60%" />
+  └── <SkeletonCard height="80px" repeat={3} />  // Transaction rows
+```
+
+---
+
+## 7. Screen 05 — Add Transaction (Expense / Income)
+
+**Route:** Modal/Bottom Sheet over `/dashboard`
+**Purpose:** Log a transaction in under 5 seconds. **THE most critical screen.**
+
+### Layout Hierarchy
+
+```
+<AddTransactionSheet>
+  ├── <SheetHandle />                         // Drag handle for dismissal
+  ├── <TypeToggle>
+  │     ├── <ToggleOption active>Expense</ToggleOption>
+  │     └── <ToggleOption>Income</ToggleOption>
+  ├── <AmountInput>
+  │     ├── <CurrencySymbol />                // "$" or "Rs." etc.
+  │     └── <AmountDisplay />                 // Large, centered number
+  ├── <NumberPad>                             // Custom numeric keypad
+  │     ├── [1] [2] [3]
+  │     ├── [4] [5] [6]
+  │     ├── [7] [8] [9]
+  │     └── [.] [0] [⌫]
+  ├── <CategoryGrid>                          // Conditional: expense vs income categories
+  │     │  ── [Expense Categories]
+  │     │     ├── 🍔 Food     🚗 Transport    🛒 Shopping
+  │     │     ├── 🎮 Fun      📱 Tech         🏠 Rent
+  │     │     └── 📚 Edu      💊 Health       📦 Other
+  │     │  ── [Income Categories]
+  │     │     ├── 💼 Salary   🎨 Freelance
+  │     │     ├── 📹 Content  🎯 Gig Work
+  │     │     └── 🎁 Gift     📦 Other
+  ├── <OptionalFields collapsed>              // Expandable section
+  │     ├── <NoteInput placeholder="Add a note..." maxLength={200} />
+  │     └── <DatePicker default="today" />
+  └── <SaveButton variant="primary" fullWidth>Save ✓</SaveButton>
+```
+
+### Component Breakdown
+
+| Component          | Type      | Props / Notes                                       |
+|--------------------|-----------|-----------------------------------------------------|
+| `SheetHandle`      | Visual    | 40×4px rounded bar, centered, drag to dismiss       |
+| `TypeToggle`       | Toggle    | `Expense` (default) / `Income`, pill-style toggle    |
+| `AmountDisplay`    | Text      | `fontSize: 48px`, `fontWeight: 700`, centered        |
+| `CurrencySymbol`   | Text      | Left of amount, from user settings                   |
+| `NumberPad`        | Grid      | 3×4 grid, large touch targets (min 48×48px)          |
+| `CategoryGrid`     | Grid      | 3×3 (expense) or 3×2 (income), icon + label          |
+| `CategoryChip`     | Button    | `icon`, `label`, selected state with ring highlight  |
+| `NoteInput`        | Input     | Single line, 200 char max, character counter         |
+| `DatePicker`       | Picker    | Calendar dropdown, defaults to today                 |
+| `SaveButton`       | Button    | Full-width, disabled until amount > 0 + category set |
+
+### Interaction Logic
+
+| Action                    | Behavior                                              |
+|---------------------------|-------------------------------------------------------|
+| Open sheet                | Number pad focused, cursor blinking on amount          |
+| Toggle Expense ↔ Income   | Swap category grid, preserve entered amount            |
+| Type amount               | Amount displays live, large centered text              |
+| Tap category              | Highlight with ring/check, only one selectable         |
+| Expand optional fields    | Smooth accordion animation                             |
+| Tap Save ✓                | Validate → save → success animation → close sheet      |
+| Swipe down on handle      | Dismiss sheet (with confirmation if data entered)      |
+| Tap outside sheet         | Dismiss (with confirmation if data entered)            |
+
+### Save Success Flow
+
+```
+1. Tap [Save ✓]
+2. Button shows spinner (200ms)
+3. Success: checkmark animation (300ms)
+4. Sheet auto-closes
+5. Dashboard updates with new transaction (optimistic UI)
+6. Toast appears: "Expense saved — $25 on Food" with [Undo] (5 seconds)
+```
+
+### Validation
+
+| Rule                     | Error                                 |
+|--------------------------|---------------------------------------|
+| Amount = 0 or empty      | Save button disabled (no error text)  |
+| Amount < 0               | Not possible (no minus on numpad)     |
+| No category selected     | Save button disabled                  |
+| Note > 200 chars         | Character counter turns red, input blocked |
+| Network failure on save  | Toast: "Couldn't save. Tap to retry." |
+
+### Confirmation on Dismiss
+
+```
+<ConfirmDialog>
+  ├── <Title>"Discard transaction?"</Title>
+  ├── <Subtitle>"Your entry hasn't been saved"</Subtitle>
+  ├── <Button variant="danger">Discard</Button>
+  └── <Button variant="ghost">Keep Editing</Button>
+```
+
+> **Only shown if** amount > 0 or category is selected.
+
+---
+
+## 8. Screen 06 — Transaction History
+
+**Route:** `/transactions`
+**Purpose:** View, search, and filter all past transactions.
+
+### Layout Hierarchy
+
+```
+<TransactionsPage>
+  ├── <PageHeader title="Transactions" />
+  ├── <FilterBar>
+  │     ├── <TypeFilter options={["All", "Income", "Expense"]} />
+  │     ├── <CategoryFilter />                // Dropdown with category list
+  │     └── <DateRangeFilter />               // This week / This month / Custom
+  ├── <SearchInput placeholder="Search by note..." />
+  ├── <TransactionList grouped_by="date">
+  │     ├── <DateGroup label="Today">
+  │     │     ├── <TransactionRow />
+  │     │     └── <TransactionRow />
+  │     ├── <DateGroup label="Yesterday">
+  │     │     └── <TransactionRow />
+  │     ├── <DateGroup label="Feb 25, 2026">
+  │     │     ├── <TransactionRow />
+  │     │     ├── <TransactionRow />
+  │     │     └── <TransactionRow />
+  │     └── ... (infinite scroll / pagination)
+  └── <FAB />
+```
+
+### TransactionRow Component
+
+```
+┌──────────────────────────────────────────────┐
+│  🍔  Food                          - $25.00  │  ← red for expense
+│      "Lunch with team"          Today, 1:30p │
+└──────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────┐
+│  💼  Salary                      + $1,200.00  │  ← green for income
+│      "February salary"         Feb 1, 9:00a  │
+└──────────────────────────────────────────────┘
+```
+
+### Interaction Logic
+
+| Action                     | Behavior                                       |
+|----------------------------|------------------------------------------------|
+| Tap filter chip            | Filter transactions, update list               |
+| Type in search             | Real-time filter by note text (debounced 300ms) |
+| Tap transaction row        | Navigate to `/transactions/:id`                |
+| Swipe left on row          | Reveal delete button (red)                     |
+| Tap delete                 | Confirm dialog → delete → undo toast (5s)      |
+| Scroll to bottom           | Load next page (cursor-based pagination)       |
+| Pull to refresh            | Reload from server                             |
+
+### Empty State
+
+```
+<TransactionsEmpty>
+  ├── <Illustration />
+  ├── <Title>"No transactions yet"</Title>
+  ├── <Subtitle>"Tap + to log your first income or expense"</Subtitle>
+  └── <Button>+ Add Transaction</Button>
+```
+
+### Empty Filter State
+
+```
+<FilterEmpty>
+  ├── <Icon>🔍</Icon>
+  ├── <Title>"No results"</Title>
+  └── <Subtitle>"Try adjusting your filters or search term"</Subtitle>
+```
+
+---
+
+## 9. Screen 07 — Transaction Detail / Edit
+
+**Route:** `/transactions/:id`
+**Purpose:** View details of a single transaction, edit or delete it.
+
+### Layout Hierarchy
+
+```
+<TransactionDetailPage>
+  ├── <PageHeader>
+  │     ├── <BackButton />
+  │     └── <MoreMenu>                        // Kebab menu (⋮)
+  │           ├── <MenuItem>Edit</MenuItem>
+  │           └── <MenuItem danger>Delete</MenuItem>
+  ├── <DetailCard>
+  │     ├── <CategoryIcon size="xl" />         // Large icon, e.g. 🍔
+  │     ├── <Amount />                         // "-$25.00" (large, color-coded)
+  │     ├── <CategoryLabel />                  // "Food"
+  │     ├── <Divider />
+  │     ├── <DetailRow label="Date" value="Feb 28, 2026" />
+  │     ├── <DetailRow label="Type" value="Expense" />
+  │     ├── <DetailRow label="Note" value="Lunch with team" />   // if present
+  │     └── <DetailRow label="Added" value="Feb 28, 2:30 PM" />
+  └── <ActionBar>
+        ├── <Button variant="secondary" icon="edit">Edit</Button>
+        └── <Button variant="danger-outline" icon="trash">Delete</Button>
+```
+
+### Edit Mode
+
+When "Edit" is tapped, fields become editable inline:
+
+```
+<TransactionEditMode>
+  ├── <AmountInput value={amount} />
+  ├── <CategoryGrid selected={category} />
+  ├── <NoteInput value={note} />
+  ├── <DatePicker value={date} />
+  └── <ActionBar>
+        ├── <Button variant="ghost">Cancel</Button>
+        └── <Button variant="primary">Save Changes</Button>
+```
+
+### Delete Confirmation
+
+```
+<DeleteConfirmDialog>
+  ├── <Title>"Delete this transaction?"</Title>
+  ├── <Subtitle>"This action cannot be undone"</Subtitle>
+  ├── <TransactionPreview />                // Mini preview of what's being deleted
+  ├── <Button variant="danger">Delete</Button>
+  └── <Button variant="ghost">Cancel</Button>
+```
+
+### Interaction Logic
+
+| Action              | Behavior                                              |
+|---------------------|-------------------------------------------------------|
+| Tap Back            | Return to `/transactions`                             |
+| Tap Edit            | Enter inline edit mode                                |
+| Save Changes        | Validate → update → success toast → exit edit mode    |
+| Cancel Edit         | Discard changes, return to view mode                  |
+| Tap Delete          | Show confirmation dialog                              |
+| Confirm Delete      | Delete → navigate back → undo toast (5s)              |
+
+---
+
+## 10. Screen 08 — Goals List
+
+**Route:** `/goals`
+**Purpose:** View all savings goals and their progress.
+
+### Layout Hierarchy
+
+```
+<GoalsPage>
+  ├── <PageHeader title="Goals" />
+  ├── <GoalsSummary>
+  │     ├── <TotalSaved />                    // "Total saved: $480"
+  │     └── <ActiveGoals />                   // "3 active goals"
+  ├── <GoalsList>
+  │     ├── <GoalCard>
+  │     │     ├── <GoalIcon />                // 💻
+  │     │     ├── <GoalName />                // "New Laptop"
+  │     │     ├── <ProgressBar />             // 58% filled
+  │     │     ├── <ProgressText />            // "$348 / $600"
+  │     │     └── <TargetDate />              // "By Oct 2026"
+  │     ├── <GoalCard />
+  │     └── <GoalCard />
+  ├── <CompletedSection collapsed>            // Expandable
+  │     ├── <SectionHeader>"Completed (2)"</SectionHeader>
+  │     └── <GoalCard status="completed" />
+  └── <AddGoalButton>
+        └── <Button variant="secondary" fullWidth>+ New Goal</Button>
+```
+
+### GoalCard Component
+
+```
+┌─────────────────────────────────────────┐
+│  💻  New Laptop                         │
+│                                         │
+│  ━━━━━━━━━━━━━━━━━━━━━━▓▓▓▓▓▓▓▓▓       │  58%
+│  $348 / $600                            │
+│                                         │
+│  📅 By Oct 2026  •  $120/mo needed      │
+└─────────────────────────────────────────┘
+```
+
+### Interaction Logic
+
+| Action              | Behavior                                     |
+|---------------------|----------------------------------------------|
+| Tap goal card       | Navigate to `/goals/:id`                     |
+| Tap "+ New Goal"    | Navigate to `/goals/new`                     |
+| Toggle completed    | Expand/collapse completed goals section      |
+
+### Empty State
+
+```
+<GoalsEmpty>
+  ├── <Illustration />                 // Target/bullseye illustration
+  ├── <Title>"No goals yet"</Title>
+  ├── <Subtitle>"Set a savings goal — a laptop, a trip, an emergency fund"</Subtitle>
+  └── <Button variant="primary">+ Create Your First Goal</Button>
+```
+
+---
+
+## 11. Screen 09 — Create Goal
+
+**Route:** `/goals/new`
+**Purpose:** Set up a new savings goal.
+
+### Layout Hierarchy
+
+```
+<CreateGoalPage>
+  ├── <PageHeader title="New Goal">
+  │     └── <CloseButton />
+  ├── <FormContent>
+  │     ├── <InputField
+  │     │     label="Goal Name"
+  │     │     placeholder="e.g., New Laptop"
+  │     │     maxLength={50}
+  │     │   />
+  │     ├── <CurrencyAmountInput
+  │     │     label="Target Amount"
+  │     │     placeholder="0"
+  │     │   />
+  │     ├── <DatePicker
+  │     │     label="Target Date"
+  │     │     minDate="tomorrow"
+  │     │   />
+  │     ├── <IconPicker
+  │     │     label="Icon"
+  │     │     options={["💻","✈️","🚗","🏠","📱","🎓","💍","🎯","🏦","🎁"]}
+  │     │     autoSuggested={true}       // Based on goal name
+  │     │   />
+  │     └── <ProjectionCard>            // Auto-calculated
+  │           └── "You'll need to save $120/month to reach this goal"
+  └── <SaveButton variant="primary" fullWidth>Create Goal ✓</SaveButton>
+```
+
+### Validation
+
+| Field          | Rule                          | Error                                |
+|----------------|-------------------------------|--------------------------------------|
+| Goal Name      | Required, 1–50 chars          | "Give your goal a name"             |
+| Target Amount  | Required, > 0                 | "Enter a target amount"             |
+| Target Date    | Required, must be future      | "Choose a future date"              |
+| Icon           | Auto-selected, changeable     | N/A (always has default)            |
+
+### Interaction Logic
+
+| Action                   | Behavior                                           |
+|--------------------------|-----------------------------------------------------|
+| Type goal name           | Auto-suggest icon based on keywords                  |
+| Enter amount + date      | Auto-calculate monthly savings needed                |
+| Tap Create Goal ✓        | Validate → save → navigate to `/goals/:id`           |
+| Tap Close                | Confirm discard if form has data, else navigate back |
+
+---
+
+## 12. Screen 10 — Goal Detail
+
+**Route:** `/goals/:id`
+**Purpose:** View goal progress, add funds, see history.
+
+### Layout Hierarchy
+
+```
+<GoalDetailPage>
+  ├── <PageHeader>
+  │     ├── <BackButton />
+  │     └── <MoreMenu>
+  │           ├── <MenuItem>Edit Goal</MenuItem>
+  │           ├── <MenuItem>Archive Goal</MenuItem>
+  │           └── <MenuItem danger>Delete Goal</MenuItem>
+  ├── <GoalHeader>
+  │     ├── <GoalIcon size="xl" />
+  │     ├── <GoalName />
+  │     └── <TargetDate />
+  ├── <ProgressSection>
+  │     ├── <CircularProgress percentage={58} />      // Large ring chart
+  │     ├── <AmountSaved />                            // "$348"
+  │     ├── <AmountRemaining />                        // "$252 to go"
+  │     └── <ProjectionText />                         // "At this rate, done by Sep 15!"
+  ├── <StatsRow>
+  │     ├── <Stat label="Streak" value="12 days 🔥" />
+  │     ├── <Stat label="Avg/week" value="$30" />
+  │     └── <Stat label="Monthly" value="$120" />
+  ├── <AddFundsButton variant="primary" fullWidth>
+  │     + Add Money to Goal
+  │   </AddFundsButton>
+  └── <FundingHistory>
+        ├── <SectionHeader>"History"</SectionHeader>
+        └── <EntryList>
+              ├── <EntryRow date="Feb 27" amount="+$50" />
+              ├── <EntryRow date="Feb 20" amount="+$25" />
+              └── ...
+```
+
+### Interaction Logic
+
+| Action              | Behavior                                         |
+|---------------------|--------------------------------------------------|
+| Tap Add Money       | Open Add Funds modal (Screen 11)                 |
+| Tap Edit Goal       | Navigate to edit form (pre-filled)               |
+| Tap Archive         | Move to archived, remove from active list        |
+| Tap Delete          | Confirm → delete goal + all entries              |
+| Goal reaches 100%   | 🎉 Celebration animation + "Goal Complete!" badge |
+
+---
+
+## 13. Screen 11 — Add Funds to Goal
+
+**Route:** Modal over `/goals/:id`
+**Purpose:** Quickly add money to a savings goal.
+
+### Layout Hierarchy
+
+```
+<AddFundsSheet>
+  ├── <SheetHandle />
+  ├── <SheetTitle>"Add to {goalName}"</SheetTitle>
+  ├── <QuickAmounts>
+  │     ├── <AmountChip>$10</AmountChip>
+  │     ├── <AmountChip>$25</AmountChip>
+  │     ├── <AmountChip>$50</AmountChip>
+  │     └── <AmountChip>$100</AmountChip>
+  ├── <Divider label="or enter custom amount" />
+  ├── <CurrencyAmountInput autofocus />
+  ├── <RemainingText />                     // "You need $252 more to reach your goal"
+  └── <SaveButton variant="primary" fullWidth>Add Funds ✓</SaveButton>
+```
+
+### Interaction Logic
+
+| Action                   | Behavior                                        |
+|--------------------------|-------------------------------------------------|
+| Tap quick amount         | Populate input with that amount                 |
+| Enter custom amount      | Override quick amount selection                 |
+| Amount > remaining       | Warning: "This exceeds your goal by $48"        |
+| Tap Add Funds ✓          | Save → progress animation → updated detail      |
+| Save success             | Sheet closes, progress bar animates to new %     |
+
+---
+
+## 14. Screen 12 — Insights / Analytics
+
+**Route:** `/insights`
+**Purpose:** Understand spending behavior through visualizations and tips.
+**Priority:** P1
+
+### Layout Hierarchy
+
+```
+<InsightsPage>
+  ├── <PageHeader title="Insights" />
+  ├── <PeriodToggle options={["Week", "Month", "3 Months"]} />
+  ├── <ScrollableContent>
+  │     ├── <IncomeVsExpenseChart>
+  │     │     └── <BarChart />                // Side-by-side bars per week/month
+  │     ├── <SpendingTrendChart>
+  │     │     └── <LineChart />               // Daily/weekly spending over time
+  │     ├── <TopCategoriesCard>
+  │     │     ├── <RankedList>
+  │     │     │     ├── 1. 🍔 Food — $340 (38%)
+  │     │     │     ├── 2. 🚗 Transport — $150 (17%)
+  │     │     │     └── 3. 🎮 Fun — $120 (13%)
+  │     │     └── <ComparisonText />          // "Food spending ↑ 12% vs last month"
+  │     ├── <InsightsList>
+  │     │     ├── <InsightCard
+  │     │     │     type="warning"
+  │     │     │     text="You spent 40% of income on food — that's $80 more than last month"
+  │     │     │   />
+  │     │     ├── <InsightCard
+  │     │     │     type="positive"
+  │     │     │     text="Transport spending is down 15% 🎉 — nice work!"
+  │     │     │   />
+  │     │     └── <InsightCard
+  │     │     │     type="tip"
+  │     │     │     text="Try cooking twice a week — you could save $60/month"
+  │     │     │   />
+  │     └── <MonthComparison>
+  │           ├── <ComparisonRow label="Income" current="$1,200" prev="$1,050" trend="↑" />
+  │           ├── <ComparisonRow label="Expenses" current="$890" prev="$820" trend="↑" />
+  │           └── <ComparisonRow label="Savings" current="$310" prev="$230" trend="↑" />
+  └── <FAB />
+```
+
+### Insight Card Types
+
+| Type       | Color    | Icon | Use Case                             |
+|------------|----------|------|--------------------------------------|
+| `warning`  | Amber    | ⚠️   | Spending exceeded threshold           |
+| `positive` | Green    | 🎉   | Improvement detected                  |
+| `tip`      | Blue     | 💡   | Actionable suggestion                 |
+| `neutral`  | Gray     | 📊   | Informational stat                    |
+
+### Insight Generation Rules (Rule-Based V1)
+
+| Rule                                          | Insight Generated                               |
+|-----------------------------------------------|--------------------------------------------------|
+| Category > 30% of income                      | "You spent {pct}% on {category}"                |
+| Category spending ↑ > 20% vs last month       | "{category} is up {pct}% from last month"       |
+| Category spending ↓ > 10%                     | "Nice! {category} spending is down"             |
+| Total expense > 90% of income                 | "Careful — you've spent {pct}% of your income"  |
+| Goal on track                                 | "You're on track for {goal}!"                   |
+| Goal falling behind                           | "You're behind on {goal} — save ${x} more"      |
+| 7-day streak of logging                       | "7-day logging streak! 🔥 Keep going!"          |
+
+### Empty State
+
+```
+<InsightsEmpty>
+  ├── <Illustration />
+  ├── <Title>"Not enough data yet"</Title>
+  ���── <Subtitle>"Log transactions for at least a week to see your first insights"</Subtitle>
+  └── <ProgressIndicator>
+        └── "3 of 7 days tracked — 4 more to go!"
+```
+
+---
+
+## 15. Screen 13 — Settings
+
+**Route:** `/settings`
+**Purpose:** Manage app preferences and account.
+
+### Layout Hierarchy
+
+```
+<SettingsPage>
+  ├── <PageHeader title="Settings" />
+  ├── <SettingsList>
+  │     ├── <SettingsGroup label="Preferences">
+  │     │     ├── <SettingsRow
+  │     │     │     icon="💰"
+  │     │     │     label="Currency"
+  │     │     │     value="NPR (Rs.)"
+  │     │     │     action="navigate"
+  │     │     │   />
+  │     │     ├── <SettingsRow
+  │     │     │     icon="🌙"
+  │     │     │     label="Theme"
+  │     │     │     value="System"
+  │     │     │     action="select"
+  │     │     │     options={["Light", "Dark", "System"]}
+  │     │     │   />
+  │     │     └── <SettingsRow
+  │     │     │     icon="📊"
+  │     │     │     label="Income Types"
+  │     │     │     value="Freelancing, Part-time"
+  │     │     │     action="navigate"
+  │     │     │   />
+  │     ├── <SettingsGroup label="Account">
+  │     │     ├── <SettingsRow
+  │     │     │     icon="👤"
+  │     │     │     label="Profile"
+  │     │     │     action="navigate"
+  │     │     │     to="/settings/profile"
+  │     │     │   />
+  │     │     ├── <SettingsRow
+  │     │     │     icon="📤"
+  │     │     │     label="Export Data"
+  │     │     │     action="trigger"
+  │     │     │   />
+  │     │     └── <SettingsRow
+  │     │     │     icon="🗑️"
+  │     │     │     label="Delete Account"
+  │     │     │     action="navigate"
+  │     │     │     variant="danger"
+  │     │     │   />
+  │     └── <SettingsGroup label="About">
+  │           ├── <SettingsRow label="Version" value="1.0.0" />
+  │           ├── <SettingsRow label="Terms of Service" action="link" />
+  │           ├── <SettingsRow label="Privacy Policy" action="link" />
+  │           └── <SettingsRow label="Contact Support" action="link" />
+  └── <SignOutButton variant="ghost" fullWidth>Sign Out</SignOutButton>
+```
+
+### Delete Account Flow
+
+```
+<DeleteAccountFlow>
+  Step 1: Warning Screen
+  ├── <WarningIcon />  (⚠️ large, red)
+  ├── <Title>"Delete your account?"</Title>
+  ├── <Body>"This will permanently delete:"</Body>
+  ├── <List>
+  │     ├── "All your transactions"
+  │     ├── "All your goals and progress"
+  │     ├── "Your account and personal data"
+  ├── <Body>"This cannot be undone."</Body>
+  ├── <InputField label="Type DELETE to confirm" />
+  ├── <Button variant="danger" disabled={input !== "DELETE"}>Delete My Account</Button>
+  └── <Button variant="ghost">Cancel</Button>
+```
+
+---
+
+## 16. Screen 14 — Profile / Account
+
+**Route:** `/settings/profile`
+**Purpose:** View and edit personal information.
+
+### Layout Hierarchy
+
+```
+<ProfilePage>
+  ├── <PageHeader title="Profile">
+  │     └── <BackButton />
+  ├── <AvatarSection>
+  │     ├── <Avatar size="xl" />              // From Google OAuth or initials
+  │     └── <UserEmail />                     // Read-only
+  ├── <ProfileForm>
+  │     ├── <InputField label="Name" value={name} />
+  │     ├── <CurrencySelector value={currency} />
+  │     └── <IncomeInput label="Monthly Income (approx)" value={income} />
+  └── <SaveButton variant="primary" fullWidth>Save Changes</SaveButton>
+```
+
+### Interaction Logic
+
+| Action           | Behavior                                          |
+|------------------|---------------------------------------------------|
+| Edit fields      | Enable Save button (disabled when no changes)     |
+| Save Changes     | Validate → update → success toast                 |
+| Change currency  | Warning: "Changing currency won't convert existing amounts" |
+
+---
+
+## 17. Shared Components Library
+
+### Component Inventory
+
+| Component           | Usage                                       | Variants                          |
+|---------------------|---------------------------------------------|-----------------------------------|
+| `Button`            | All actions                                 | `primary`, `secondary`, `ghost`, `danger`, `danger-outline` |
+| `InputField`        | Text/number inputs                          | `default`, `error`, `disabled`    |
+| `Card`              | Content containers                          | `default`, `elevated`, `outlined` |
+| `Avatar`            | User profile images                         | `sm (32px)`, `md (40px)`, `lg (64px)`, `xl (96px)` |
+| `Badge`             | Status indicators                           | `success`, `warning`, `danger`, `neutral` |
+| `Toast`             | Feedback messages                           | `success`, `error`, `info`, `undo` |
+| `BottomSheet`       | Modal overlays                              | `half`, `full`, `auto`           |
+| `Skeleton`          | Loading placeholders                        | `line`, `circle`, `card`, `chart` |
+| `ProgressBar`       | Linear progress                             | `default`, `gradient`, `striped`  |
+| `CircularProgress`  | Ring progress                               | `sm`, `md`, `lg`                 |
+| `Chip`              | Selectable tags                             | `default`, `selected`, `disabled` |
+| `Divider`           | Section separators                          | `default`, `labeled`             |
+| `Dialog`            | Confirmation modals                         | `default`, `danger`              |
+| `EmptyState`        | No-data placeholders                        | With illustration + CTA          |
+| `SectionHeader`     | List section labels                         | With optional action link        |
+| `TransactionRow`    | Transaction list items                      | `income`, `expense`              |
+| `GoalCard`          | Goal list items                             | `active`, `completed`, `archived`|
+| `InsightCard`       | Insight display                             | `warning`, `positive`, `tip`, `neutral` |
+| `NumberPad`         | Numeric input                               | Full custom keypad               |
+| `CategoryGrid`      | Category selection                          | `expense`, `income`              |
+
+### Button Specifications
+
+```
+Primary:    bg-blue-600, text-white, hover:bg-blue-700, h-48px, rounded-12px
+Secondary:  bg-gray-100, text-gray-900, hover:bg-gray-200, h-48px, rounded-12px
+Ghost:      bg-transparent, text-gray-600, hover:bg-gray-50, h-48px, rounded-12px
+Danger:     bg-red-600, text-white, hover:bg-red-700, h-48px, rounded-12px
+Disabled:   opacity-50, cursor-not-allowed, no hover effect
+
+All buttons: font-weight-600, font-size-16px, min-touch-target 48×48px
+```
+
+### Touch Targets
+
+All interactive elements must meet minimum **48×48px** touch target (WCAG 2.1 Level AA).
+
+---
+
+## 18. Empty States Catalog
+
+| Screen               | Illustration Concept          | Title                      | Subtitle                                              | CTA                    |
+|----------------------|-------------------------------|----------------------------|-------------------------------------------------------|------------------------|
+| Dashboard            | Compass/path illustration     | "No transactions yet"      | "Add your first expense to see your dashboard"        | "+ Add Expense"        |
+| Transactions         | Empty list illustration       | "No transactions yet"      | "Tap + to log your first income or expense"           | "+ Add Transaction"    |
+| Transactions (filter)| Magnifying glass              | "No results"               | "Try adjusting your filters or search term"           | "Clear Filters"        |
+| Goals                | Target/bullseye               | "No goals yet"             | "Set a savings goal — a laptop, a trip, anything"     | "+ Create Goal"        |
+| Goal History         | Empty timeline                | "No contributions yet"     | "Add money to start tracking progress"                | "+ Add Funds"          |
+| Insights             | Growing chart                 | "Not enough data yet"      | "Log transactions for a week to unlock insights"      | Progress indicator     |
+
+### Empty State Component Structure
+
+```
+<EmptyState>
+  ├── <Illustration src={variant} width={200} />
+  ├── <Title variant="h3" align="center" />
+  ├── <Subtitle variant="body-sm" color="muted" align="center" />
+  └── <Button variant="primary" /> (optional)
+</EmptyState>
+```
+
+---
+
+## 19. Error States Catalog
+
+### Network Errors
+
+| Scenario               | Display Type    | Message                                        | Action                |
+|------------------------|-----------------|------------------------------------------------|-----------------------|
+| No internet            | Full-page       | "You're offline"                               | "Retry" button        |
+| API timeout            | Toast           | "Request timed out. Try again."                | Auto-dismiss 5s       |
+| Server error (500)     | Toast           | "Something went wrong. Try again."             | "Retry" button        |
+| Save failed            | Toast (persist) | "Couldn't save. Tap to retry."                 | Tap to retry          |
+
+### Data Errors
+
+| Scenario               | Display Type    | Message                                        | Action                |
+|------------------------|-----------------|------------------------------------------------|-----------------------|
+| Transaction not found  | Full-page       | "Transaction not found"                        | "Go Back" button      |
+| Goal not found         | Full-page       | "Goal not found"                               | "Go Back" button      |
+| Session expired        | Dialog          | "Session expired. Please sign in again."       | "Sign In" button      |
+
+### Form Validation Errors
+
+| Scenario               | Display Type    | Message                                        |
+|------------------------|-----------------|------------------------------------------------|
+| Required field empty   | Inline (below field) | "This field is required"                  |
+| Invalid email          | Inline          | "Enter a valid email address"                  |
+| Amount = 0             | Button disabled | (no message, button stays gray)                |
+| Date in the past       | Inline          | "Choose a future date"                         |
+| Text too long          | Inline + counter| Counter turns red at limit                     |
+
+### Error Page Component
+
+```
+<ErrorPage>
+  ├── <ErrorIllustration />
+  ├── <ErrorCode />                    // "404" or "500" (optional)
+  ├── <Title>"Something went wrong"</Title>
+  ├── <Subtitle>{contextual message}</Subtitle>
+  ├── <Button variant="primary">Try Again</Button>
+  └── <Button variant="ghost">Go Home</Button>
+</ErrorPage>
+```
+
+### Offline Banner
+
+```
+<OfflineBanner position="top" persistent>
+  ├── <Icon>📡</Icon>
+  └── <Text>"You're offline. Changes will sync when you reconnect."</Text>
+</OfflineBanner>
+```
+
+---
+
+## 20. Toast / Feedback System
+
+### Toast Types
+
+| Type      | Color    | Icon | Duration | Example                                   |
+|-----------|----------|------|----------|--------------------------------------------|
+| Success   | Green    | ✓    | 3s       | "Expense saved — $25 on Food"              |
+| Undo      | Gray     | ↩    | 5s       | "Transaction deleted" + [Undo]             |
+| Error     | Red      | ✕    | 5s       | "Couldn't save. Tap to retry."             |
+| Info      | Blue     | ℹ    | 4s       | "Currency changed to USD"                  |
+| Warning   | Amber    | ⚠    | 5s       | "This exceeds your goal amount"            |
+
+### Toast Component
+
+```
+<Toast position="bottom" offset="80px">   // Above bottom nav
+  ├── <ToastIcon type={variant} />
+  ├── <ToastMessage>{text}</ToastMessage>
+  └── <ToastAction />                      // Optional: "Undo", "Retry"
+</Toast>
+```
+
+### Animation
+
+```
+Enter:  translateY(100%) → translateY(0), opacity 0 → 1, 200ms ease-out
+Exit:   translateY(0) → translateY(100%), opacity 1 → 0, 150ms ease-in
+```
+
+### Stacking
+
+- Maximum 1 toast visible at a time
+- New toast replaces existing toast
+- Queue additional toasts (FIFO)
+
+---
+
+## 21. Responsive Behavior
+
+### Breakpoints
+
+| Breakpoint | Width       | Layout                                    |
+|------------|-------------|-------------------------------------------|
+| Mobile     | < 640px     | Single column, bottom nav, sheets         |
+| Tablet     | 640–1024px  | Centered content (max-width 640px), bottom nav |
+| Desktop    | > 1024px    | Sidebar nav, centered content (max-width 800px) |
+
+### Mobile (Default — Design-First Target)
+
+```
+- Bottom navigation bar (fixed)
+- FAB above bottom nav
+- Full-width cards
